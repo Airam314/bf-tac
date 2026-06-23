@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BF·TAC — Sistema Operativo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#060d18;color:#e8edf2;min-height:100vh;display:flex;flex-direction:column;max-width:500px;margin:0 auto}
+.topbar{background:#0b1623;border-bottom:1px solid #1e3550;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.emblem{width:30px;height:30px;background:#c8000a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.agency{flex:1}
+.agency-name{font-size:11px;font-weight:700;letter-spacing:.5px}
+.agency-sub{color:#4a7a9b;font-size:8px;letter-spacing:.5px}
+.topbar-right{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.time{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.status-row{display:flex;align-items:center;gap:4px}
+.dot{width:5px;height:5px;border-radius:50%}
+.dot-green{background:#22c55e}
+.dot-red{background:#ef4444}
+.status-txt{font-size:8px;font-weight:600;letter-spacing:.3px}
+
+.nav{display:flex;background:#081018;border-bottom:1px solid #1e3550;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-item{flex-shrink:0;padding:10px 14px;font-size:9px;font-weight:700;color:#4a7a9b;letter-spacing:.5px;cursor:pointer;border-bottom:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s;user-select:none}
+.nav-item .ni{font-size:16px}
+.nav-item.active{color:#e8edf2;border-bottom-color:#c8000a}
+.nav-item.warn{color:#f59e0b}
+
+.content{flex:1;overflow-y:auto;padding:12px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+
+/* ── Radio ── */
+.user-card{background:#0b1623;border:1px solid #1e3550;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.uc-av{width:40px;height:40px;border-radius:8px;object-fit:cover;border:1px solid #1e3550;flex-shrink:0}
+.uc-av-placeholder{width:40px;height:40px;border-radius:8px;background:#1e3550;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#4a9eff;flex-shrink:0}
+.uc-info{flex:1}
+.uc-name{font-size:12px;font-weight:700}
+.uc-rank{font-size:9px;color:#f59e0b;font-weight:600;letter-spacing:.3px}
+.uc-unit{font-size:8px;color:#4a7a9b;margin-top:1px}
+.uc-btn{background:#22c55e22;color:#22c55e;border:1px solid #22c55e44;border-radius:6px;padding:4px 10px;font-size:8px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+.uc-btn.out{background:#ef444422;color:#ef4444;border-color:#ef444444}
+
+.radio-channels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.ch-card{background:#0b1623;border:1px solid #1e3550;border-radius:8px;padding:8px 10px;cursor:pointer;transition:all .15s;user-select:none}
+.ch-card.active-ch{border-color:#22c55e;background:#22c55e0a}
+.ch-card.active-ch .ch-name{color:#22c55e}
+.ch-key{font-size:9px;color:#4a7a9b;font-weight:600;letter-spacing:.5px;margin-bottom:2px}
+.ch-name{font-size:11px;font-weight:700;color:#e8edf2}
+.ch-desc{font-size:8px;color:#4a7a9b;margin-top:1px}
+.ch-users{font-size:8px;color:#22c55e;margin-top:3px}
+
+.ptt-area{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.ptt-main{width:100%;padding:18px;background:#8a0006;border:1px solid #c8000a;border-radius:10px;color:white;font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .1s;user-select:none;touch-action:none}
+.ptt-main:active,.ptt-main.active{background:#c8000a;transform:scale(0.98);box-shadow:0 0 20px #c8000a44}
+.ptt-hint{text-align:center;color:#4a7a9b;font-size:9px;letter-spacing:.3px}
+.talking-indicator{background:#22c55e18;border:1px solid #22c55e44;border-radius:8px;padding:8px 12px;display:none;align-items:center;gap:8px}
+.talking-indicator.show{display:flex}
+.wave-bars{display:flex;align-items:center;gap:2px;height:16px}
+.wave-bars span{width:3px;border-radius:2px;background:#22c55e;animation:wave .6s ease infinite}
+.wave-bars span:nth-child(1){height:4px;animation-delay:0s}
+.wave-bars span:nth-child(2){height:10px;animation-delay:.1s}
+.wave-bars span:nth-child(3){height:16px;animation-delay:.2s}
+.wave-bars span:nth-child(4){height:10px;animation-delay:.3s}
+.wave-bars span:nth-child(5){height:4px;animation-delay:.4s}
+@keyframes wave{0%,100%{opacity:.3}50%{opacity:1}}
+.talking-name{color:#22c55e;font-size:10px;font-weight:700}
+
+.online-list{background:#0b1623;border:1px solid #1e3550;border-radius:8px;padding:10px}
+.ol-title{font-size:9px;font-weight:700;color:#4a7a9b;letter-spacing:.5px;margin-bottom:8px}
+.ol-item{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #0d1e30}
+.ol-item:last-child{border:none}
+.ol-av{width:24px;height:24px;border-radius:5px;object-fit:cover;background:#1e3550}
+.ol-av-p{width:24px;height:24px;border-radius:5px;background:#1e3550;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#4a9eff}
+.ol-name{flex:1;font-size:9px;color:#e8edf2;font-weight:600}
+.ol-ch{font-size:8px;color:#4a7a9b}
+.ol-dot{width:5px;height:5px;border-radius:50%;background:#22c55e;flex-shrink:0}
+
+/* ── Personal ── */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.section-title{font-size:11px;font-weight:700;letter-spacing:.5px;color:#e8edf2}
+.btn-sm{background:#c8000a22;color:#c8000a;border:1px solid #c8000a44;border-radius:6px;padding:4px 10px;font-size:8px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+.personal-row{background:#0b1623;border:1px solid #1e3550;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pr-av{width:32px;height:32px;border-radius:6px;object-fit:cover;background:#1e3550;flex-shrink:0}
+.pr-av-p{width:32px;height:32px;border-radius:6px;background:#1e3550;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#4a9eff;flex-shrink:0}
+.pr-info{flex:1;min-width:0}
+.pr-name{font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-rank{font-size:8px;color:#f59e0b;font-weight:600}
+.pr-right{text-align:right;flex-shrink:0}
+.badge-in{background:#22c55e22;color:#22c55e;font-size:7px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.3px}
+.badge-out{background:#ef444422;color:#ef4444;font-size:7px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.3px}
+.pr-time{font-size:8px;color:#4a7a9b;margin-top:2px}
+
+/* ── Sanciones ── */
+.sanc-row{background:#0b1623;border-radius:8px;border-left:3px solid #ef4444;border:1px solid #1e3550;border-left:3px solid #ef4444;padding:8px 10px;margin-bottom:6px}
+.sanc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sanc-name{font-size:10px;font-weight:700;color:#ef4444}
+.sanc-tipo{font-size:7px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.3px}
+.t-grave{background:#ef444422;color:#ef4444}
+.t-leve{background:#f59e0b22;color:#f59e0b}
+.t-exp{background:#a855f722;color:#a855f7}
+.sanc-desc{font-size:9px;color:#8a9bb0;line-height:1.4}
+.sanc-meta{font-size:8px;color:#4a7a9b;margin-top:3px}
+.btn-del{background:transparent;color:#ef4444;border:none;font-size:10px;cursor:pointer;padding:0 4px}
+
+/* ── Rangos ── */
+.rango-row{background:#0b1623;border:1px solid #1e3550;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rango-ico{font-size:18px;width:28px;text-align:center;flex-shrink:0}
+.rango-info{flex:1}
+.rango-name{font-size:10px;font-weight:700}
+.rango-nivel{font-size:8px;color:#4a7a9b}
+.rango-perms{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.perm-tag{background:#4a9eff18;color:#4a9eff;font-size:7px;padding:1px 5px;border-radius:3px;font-weight:600}
+
+/* ── Modal ── */
+.modal-bg{position:fixed;inset:0;background:#000000aa;display:none;align-items:flex-end;justify-content:center;z-index:100;backdrop-filter:blur(2px)}
+.modal-bg.show{display:flex}
+.modal{background:#0b1623;border:1px solid #1e3550;border-radius:16px 16px 0 0;padding:20px 16px 32px;width:100%;max-width:500px}
+.modal-title{font-size:13px;font-weight:700;margin-bottom:14px;letter-spacing:.3px}
+.modal input,.modal select,.modal textarea{width:100%;background:#060d18;border:1px solid #1e3550;border-radius:8px;padding:10px 12px;color:#e8edf2;font-size:12px;margin-bottom:10px;font-family:inherit}
+.modal textarea{height:80px;resize:none}
+.modal-btns{display:flex;gap:8px}
+.btn-cancel{flex:1;padding:12px;background:transparent;border:1px solid #1e3550;border-radius:8px;color:#4a7a9b;font-size:12px;font-weight:600;cursor:pointer}
+.btn-confirm{flex:1;padding:12px;background:#c8000a;border:none;border-radius:8px;color:white;font-size:12px;font-weight:700;cursor:pointer}
+
+/* ── Status bar ── */
+.statusbar{background:#081018;border-top:1px solid #1e3550;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.sb-item{display:flex;align-items:center;gap:3px;font-size:8px;color:#4a7a9b;font-weight:600;letter-spacing:.3px}
+
+.empty{text-align:center;color:#4a7a9b;font-size:11px;padding:30px 0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="emblem">🔥</div>
+  <div class="agency">
+    <div class="agency-name">BOMBEROS FORESTALES</div>
+    <div class="agency-sub">BF-TAC v3.0 · SISTEMA OPERATIVO</div>
+  </div>
+  <div class="topbar-right">
+    <div class="time" id="clock">--:--:--</div>
+    <div class="status-row">
+      <div class="dot dot-green" id="conn-dot"></div>
+      <div class="status-txt" id="conn-txt" style="color:#22c55e">CONECTADO</div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" onclick="showTab('radio')">
+    <span class="ni">📻</span>RADIO
+  </div>
+  <div class="nav-item" onclick="showTab('personal')">
+    <span class="ni">👥</span>PERSONAL
+  </div>
+  <div class="nav-item warn" onclick="showTab('sanciones')">
+    <span class="ni">⚠️</span>SANCIONES
+  </div>
+  <div class="nav-item" onclick="showTab('rangos')">
+    <span class="ni">🎖️</span>RANGOS
+  </div>
+</div>
+
+<div class="content" id="content">
+  <!-- Cargando... -->
+  <div class="empty">Conectando...</div>
+</div>
+
+<div class="statusbar">
+  <div class="sb-item">🔥 <span id="sb-active">0 activos</span></div>
+  <div class="sb-item" id="sb-channel">📻 Sin canal</div>
+  <div class="sb-item"><a href="/auth/logout" style="color:#ef4444;text-decoration:none">⬡ SALIR</a></div>
+</div>
+
+<!-- Modal sanciones -->
+<div class="modal-bg" id="modal-sancion">
+  <div class="modal">
+    <div class="modal-title">⚠️ Nueva Sanción</div>
+    <input type="text" id="s-nombre" placeholder="Nombre del sancionado" />
+    <select id="s-tipo">
+      <option value="LEVE">Falta leve</option>
+      <option value="GRAVE">Falta grave</option>
+      <option value="EXPULSION">Expulsión</option>
+    </select>
+    <textarea id="s-desc" placeholder="Descripción de la sanción..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('modal-sancion')">Cancelar</button>
+      <button class="btn-confirm" onclick="submitSancion()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<audio id="beep-start" preload="auto">
+  <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=" type="audio/wav">
+</audio>
+
+<script>
+// ── Estado global ─────────────────────────────────────────────────────────────
+let user = null;
+let ws = null;
+let activeTab = "radio";
+let activeChannel = null;
+let isTalking = false;
+let onlineUsers = [];
+let personal = [];
+let sanciones = [];
+let rangos = [];
+let localStream = null;
+let peerConnections = {};
+let enServicio = false;
+
+const CHANNELS = {
+  K: { id: "general",  name: "GENERAL",   desc: "Todos los efectivos",    key: "K" },
+  L: { id: "brigada",  name: "BRIGADA",    desc: "Tu unidad/brigada",      key: "L" },
+  J: { id: "mando",    name: "MANDO",      desc: "Superiores y comando",   key: "J" },
+};
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  // obtener usuario
+  const res = await fetch("/auth/me");
+  user = await res.json();
+  if (user.error) { location.href = "/"; return; }
+
+  // reloj
+  setInterval(() => {
+    document.getElementById("clock").textContent = new Date().toLocaleTimeString("es-ES");
+  }, 1000);
+
+  // cargar datos
+  await loadData();
+
+  // conectar WebSocket
+  connectWS();
+
+  // microfono
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    // silenciar por defecto
+    localStream.getAudioTracks().forEach(t => t.enabled = false);
+  } catch(e) {
+    console.warn("Sin micrófono:", e);
+  }
+
+  // hotkeys K/L/J
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keyup", onKeyUp);
+
+  showTab("radio");
+}
+
+async function loadData() {
+  const [p, s, r] = await Promise.all([
+    fetch("/api/personal").then(r=>r.json()).catch(()=>[]),
+    fetch("/api/sanciones").then(r=>r.json()).catch(()=>[]),
+    fetch("/api/rangos").then(r=>r.json()).catch(()=>[]),
+  ]);
+  personal  = Array.isArray(p) ? p : [];
+  sanciones = Array.isArray(s) ? s : [];
+  rangos    = Array.isArray(r) ? r : [];
+  enServicio = personal.some(p => p.id === user.id && p.estado === "activo");
+  updateStatusBar();
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}`);
+
+  ws.onopen = () => {
+    setConnStatus(true);
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    switch(msg.type) {
+      case "users_online":
+        onlineUsers = msg.users;
+        if(activeTab === "radio") renderRadio();
+        updateStatusBar();
+        break;
+      case "user_joined":
+        if(!onlineUsers.find(u=>u.id===msg.user.id)) onlineUsers.push(msg.user);
+        if(activeTab === "radio") renderRadio();
+        updateStatusBar();
+        break;
+      case "user_left":
+        onlineUsers = onlineUsers.filter(u=>u.id!==msg.userId);
+        if(activeTab === "radio") renderRadio();
+        updateStatusBar();
+        break;
+      case "user_channel":
+        const u = onlineUsers.find(x=>x.id===msg.userId);
+        if(u) u.channel = msg.channel;
+        if(activeTab === "radio") renderRadio();
+        break;
+      case "ptt_active":
+        showTalking(msg.username, msg.channel);
+        break;
+      case "ptt_released":
+        hideTalking();
+        break;
+      case "personal_update":
+        personal = msg.personal;
+        enServicio = personal.some(p => p.id === user.id && p.estado === "activo");
+        if(activeTab === "personal") renderPersonal();
+        updateStatusBar();
+        break;
+      case "sancion_nueva":
+        sanciones.push(msg.sancion);
+        if(activeTab === "sanciones") renderSanciones();
+        break;
+      case "sanciones_update":
+        sanciones = msg.sanciones;
+        if(activeTab === "sanciones") renderSanciones();
+        break;
+      case "webrtc_offer":
+        handleOffer(msg);
+        break;
+      case "webrtc_answer":
+        handleAnswer(msg);
+        break;
+      case "webrtc_ice":
+        handleIce(msg);
+        break;
+    }
+  };
+
+  ws.onclose = () => {
+    setConnStatus(false);
+    setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = () => setConnStatus(false);
+}
+
+function setConnStatus(ok) {
+  document.getElementById("conn-dot").className = "dot " + (ok ? "dot-green" : "dot-red");
+  document.getElementById("conn-txt").textContent = ok ? "CONECTADO" : "RECONECTANDO";
+  document.getElementById("conn-txt").style.color = ok ? "#22c55e" : "#ef4444";
+}
+
+function wsSend(data) {
+  if(ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
+}
+
+// ── PTT y canales ─────────────────────────────────────────────────────────────
+function joinChannel(chId) {
+  activeChannel = chId;
+  wsSend({ type: "join_channel", channel: chId });
+  document.getElementById("sb-channel").textContent = "📻 " + chId.toUpperCase();
+  // conectar con peers en el canal
+  onlineUsers.filter(u => u.id !== user.id && u.channel === chId).forEach(u => initPeer(u.id, true));
+  if(activeTab === "radio") renderRadio();
+}
+
+function leaveChannel() {
+  if(activeChannel) {
+    wsSend({ type: "leave_channel" });
+    activeChannel = null;
+    document.getElementById("sb-channel").textContent = "📻 Sin canal";
+    if(activeTab === "radio") renderRadio();
+  }
+}
+
+function startPTT(chId) {
+  if(!activeChannel || activeChannel !== chId) joinChannel(chId);
+  if(isTalking) return;
+  isTalking = true;
+  playBeep("start");
+  if(localStream) localStream.getAudioTracks().forEach(t => t.enabled = true);
+  wsSend({ type: "ptt_start", channel: chId });
+  showTalking("Tú", chId);
+}
+
+function stopPTT() {
+  if(!isTalking) return;
+  isTalking = false;
+  if(localStream) localStream.getAudioTracks().forEach(t => t.enabled = false);
+  wsSend({ type: "ptt_end", channel: activeChannel });
+  playBeep("end");
+  hideTalking();
+}
+
+// Hotkeys K/L/J
+const keyChannelMap = { k: "general", l: "brigada", j: "mando" };
+let activeHotkey = null;
+
+function onKeyDown(e) {
+  if(e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const ch = keyChannelMap[e.key.toLowerCase()];
+  if(ch && !activeHotkey) {
+    activeHotkey = ch;
+    startPTT(ch);
+  }
+}
+
+function onKeyUp(e) {
+  const ch = keyChannelMap[e.key.toLowerCase()];
+  if(ch && activeHotkey === ch) {
+    activeHotkey = null;
+    stopPTT();
+  }
+}
+
+function playBeep(type) {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    if(type === "start") {
+      osc.frequency.setValueAtTime(1200, ctx.currentTime);
+      osc.frequency.setValueAtTime(800, ctx.currentTime + 0.05);
+    } else {
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.frequency.setValueAtTime(600, ctx.currentTime + 0.05);
+    }
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.15);
+  } catch(e) {}
+}
+
+function showTalking(name, ch) {
+  const el = document.getElementById("talking-ind");
+  if(el) {
+    el.className = "talking-indicator show";
+    el.querySelector(".talking-name").textContent = `${name} · ${ch?.toUpperCase() || ""}`;
+  }
+}
+
+function hideTalking() {
+  const el = document.getElementById("talking-ind");
+  if(el) el.className = "talking-indicator";
+}
+
+// ── WebRTC ────────────────────────────────────────────────────────────────────
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+async function initPeer(targetId, isInitiator) {
+  if(peerConnections[targetId]) return;
+  const pc = new RTCPeerConnection(ICE);
+  peerConnections[targetId] = pc;
+  if(localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.onicecandidate = e => { if(e.candidate) wsSend({ type:"webrtc_ice", targetId, candidate: e.candidate }); };
+  pc.ontrack = e => {
+    let audio = document.getElementById("audio_" + targetId);
+    if(!audio) { audio = document.createElement("audio"); audio.id="audio_"+targetId; audio.autoplay=true; document.body.appendChild(audio); }
+    audio.srcObject = e.streams[0];
+  };
+  if(isInitiator) {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    wsSend({ type:"webrtc_offer", targetId, sdp: offer });
+  }
+}
+
+async function handleOffer(msg) {
+  await initPeer(msg.fromId, false);
+  const pc = peerConnections[msg.fromId];
+  await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  wsSend({ type:"webrtc_answer", targetId: msg.fromId, sdp: answer });
+}
+
+async function handleAnswer(msg) {
+  const pc = peerConnections[msg.fromId];
+  if(pc) await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+}
+
+async function handleIce(msg) {
+  const pc = peerConnections[msg.fromId];
+  if(pc) await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function showTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".nav-item").forEach((el,i) => {
+    el.classList.toggle("active", ["radio","personal","sanciones","rangos"][i] === tab);
+  });
+  if(tab === "radio")     renderRadio();
+  if(tab === "personal")  renderPersonal();
+  if(tab === "sanciones") renderSanciones();
+  if(tab === "rangos")    renderRangos();
+}
+
+// ── Render Radio ─────────────────────────────────────────────────────────────
+function renderRadio() {
+  const me = personal.find(p => p.id === user.id);
+  const initials = user.username.slice(0,2).toUpperCase();
+  const avatarEl = user.avatar
+    ? `<img class="uc-av" src="${user.avatar}" onerror="this.style.display='none'">`
+    : `<div class="uc-av-placeholder">${initials}</div>`;
+
+  const chsHtml = Object.values(CHANNELS).map(ch => {
+    const usersInCh = onlineUsers.filter(u => u.channel === ch.id);
+    const isActive = activeChannel === ch.id;
+    return `<div class="ch-card ${isActive?'active-ch':''}" onclick="joinChannel('${ch.id}')">
+      <div class="ch-key">TECLA ${ch.key}</div>
+      <div class="ch-name">${ch.name}</div>
+      <div class="ch-desc">${ch.desc}</div>
+      <div class="ch-users">${usersInCh.length > 0 ? usersInCh.length + ' en canal' : 'Sin usuarios'}</div>
+    </div>`;
+  }).join("");
+
+  const onlineHtml = onlineUsers.map(u => {
+    const ini = u.username.slice(0,2).toUpperCase();
+    const avEl = u.avatar
+      ? `<img class="ol-av" src="${u.avatar}" onerror="this.style.display='none'">`
+      : `<div class="ol-av-p">${ini}</div>`;
+    const chName = u.channel ? Object.values(CHANNELS).find(c=>c.id===u.channel)?.name || u.channel : "Sin canal";
+    return `<div class="ol-item">
+      <div class="ol-dot"></div>
+      ${avEl}
+      <div class="ol-name">${u.username}</div>
+      <div class="ol-ch">${chName}</div>
+    </div>`;
+  }).join("") || '<div style="color:#4a7a9b;font-size:9px">Nadie más conectado</div>';
+
+  document.getElementById("content").innerHTML = `
+    <div class="user-card">
+      ${avatarEl}
+      <div class="uc-info">
+        <div class="uc-name">${user.username}</div>
+        <div class="uc-rank">${me?.rank || 'Bombero Forestal'}</div>
+        <div class="uc-unit">Canal: ${activeChannel ? activeChannel.toUpperCase() : 'Ninguno'}</div>
+      </div>
+      <button class="uc-btn ${enServicio?'out':''}" onclick="${enServicio?'salidaServicio()':'entradaServicio()'}">
+        ${enServicio ? 'FIN GUARDIA' : 'INICIO GUARDIA'}
+      </button>
+    </div>
+
+    <div class="radio-channels">${chsHtml}</div>
+
+    <div class="ptt-area">
+      <div class="talking-indicator" id="talking-ind">
+        <div class="wave-bars"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="talking-name">--</div>
+      </div>
+      <button class="ptt-main" id="ptt-btn"
+        ontouchstart="startPTT(activeChannel||'general')" ontouchend="stopPTT()"
+        onmousedown="startPTT(activeChannel||'general')" onmouseup="stopPTT()">
+        🎙 PTT · MANTÉN PARA HABLAR
+      </button>
+      <div class="ptt-hint">K = General · L = Brigada · J = Mando · o mantén el botón</div>
+    </div>
+
+    <div class="online-list">
+      <div class="ol-title">EFECTIVOS ONLINE — ${onlineUsers.length}</div>
+      ${onlineHtml}
+    </div>
+  `;
+}
+
+// ── Render Personal ──────────────────────────────────────────────────────────
+function renderPersonal() {
+  const rows = personal.map(p => {
+    const ini = p.username.slice(0,2).toUpperCase();
+    const avEl = p.avatar
+      ? `<img class="pr-av" src="${p.avatar}">`
+      : `<div class="pr-av-p">${ini}</div>`;
+    const isActive = p.estado === "activo";
+    const hora = isActive
+      ? new Date(p.entrada).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})
+      : p.salida ? new Date(p.salida).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}) : "--";
+    return `<div class="personal-row">
+      ${avEl}
+      <div class="pr-info">
+        <div class="pr-name">${p.username}</div>
+        <div class="pr-rank">${p.rank || 'Bombero Forestal'}</div>
+      </div>
+      <div class="pr-right">
+        <div class="${isActive?'badge-in':'badge-out'}">${isActive?'GUARDIA':'FUERA'}</div>
+        <div class="pr-time">${isActive?'desde':'hasta'} ${hora}</div>
+      </div>
+    </div>`;
+  }).join("") || '<div class="empty">Sin personal registrado</div>';
+
+  document.getElementById("content").innerHTML = `
+    <div class="section-hdr">
+      <div class="section-title">👥 PERSONAL · ${personal.filter(p=>p.estado==='activo').length} activos</div>
+    </div>
+    ${rows}
+  `;
+}
+
+// ── Render Sanciones ─────────────────────────────────────────────────────────
+function renderSanciones() {
+  const rows = sanciones.map(s => {
+    const tipoClass = s.tipo === "GRAVE" ? "t-grave" : s.tipo === "EXPULSION" ? "t-exp" : "t-leve";
+    const fecha = new Date(s.fecha).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+    return `<div class="sanc-row">
+      <div class="sanc-head">
+        <div class="sanc-name">${s.sancionadoNombre}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="sanc-tipo ${tipoClass}">${s.tipo}</div>
+          <button class="btn-del" onclick="deleteSancion(${s.id})">✕</button>
+        </div>
+      </div>
+      <div class="sanc-desc">${s.descripcion}</div>
+      <div class="sanc-meta">Por ${s.puestaPor} · ${fecha}</div>
+    </div>`;
+  }).join("") || '<div class="empty">Sin sanciones registradas</div>';
+
+  document.getElementById("content").innerHTML = `
+    <div class="section-hdr">
+      <div class="section-title">⚠️ SANCIONES · ${sanciones.length}</div>
+      <button class="btn-sm" onclick="openModal('modal-sancion')">+ Nueva</button>
+    </div>
+    ${rows}
+  `;
+}
+
+// ── Render Rangos ─────────────────────────────────────────────────────────────
+function renderRangos() {
+  const rows = rangos.map(r => {
+    const perms = r.permisos.map(p => `<div class="perm-tag">${p}</div>`).join("");
+    const count = personal.filter(p => p.rank === r.nombre).length;
+    return `<div class="rango-row">
+      <div class="rango-ico">${r.icono}</div>
+      <div class="rango-info">
+        <div class="rango-name" style="color:${r.color}">${r.nombre}</div>
+        <div class="rango-nivel">Nivel ${r.nivel} · ${count} efectivo(s)</div>
+        <div class="rango-perms">${perms}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("content").innerHTML = `
+    <div class="section-hdr">
+      <div class="section-title">🎖️ ESTRUCTURA DE RANGOS</div>
+    </div>
+    ${rows}
+  `;
+}
+
+// ── Acciones ──────────────────────────────────────────────────────────────────
+async function entradaServicio() {
+  await fetch("/api/personal/entrada", { method: "POST" });
+  enServicio = true;
+  if(activeTab === "radio") renderRadio();
+}
+
+async function salidaServicio() {
+  await fetch("/api/personal/salida", { method: "POST" });
+  enServicio = false;
+  if(activeTab === "radio") renderRadio();
+}
+
+async function submitSancion() {
+  const nombre = document.getElementById("s-nombre").value.trim();
+  const tipo = document.getElementById("s-tipo").value;
+  const desc = document.getElementById("s-desc").value.trim();
+  if(!nombre || !desc) return;
+  await fetch("/api/sanciones", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ sancionadoNombre: nombre, sancionadoId: null, tipo, descripcion: desc })
+  });
+  closeModal("modal-sancion");
+  document.getElementById("s-nombre").value = "";
+  document.getElementById("s-desc").value = "";
+}
+
+async function deleteSancion(id) {
+  if(!confirm("¿Eliminar esta sanción?")) return;
+  await fetch("/api/sanciones/"+id, { method: "DELETE" });
+}
+
+function openModal(id) { document.getElementById(id).classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+function updateStatusBar() {
+  const activos = personal.filter(p=>p.estado==="activo").length;
+  document.getElementById("sb-active").textContent = activos + " activos";
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
